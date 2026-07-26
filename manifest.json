@@ -1,0 +1,11 @@
+{
+  "name": "Log Latihan",
+  "short_name": "Log Latihan",
+  "description": "Tracker latihan gym / home workout offline-first",
+  "start_url": "index.html",
+  "display": "standalone",
+  "background_color": "#14161A",
+  "theme_color": "#14161A",
+  "orientation": "portrait",
+  "icons": []
+}

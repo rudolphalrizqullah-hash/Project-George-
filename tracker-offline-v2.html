@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Log Latihan Offline</title>
+<style>
+  :root {
+    --bg: #14161A;
+    --surface: #1D2024;
+    --border: #2A2E34;
+    --text: #EDEEF0;
+    --muted: #9AA0A8;
+    --accent: #E8B923;
+    --done: #4C9A6A;
+    --pr: #E8B923;
+    --tercapai: #4C9A6A;
+    --normal: #565B63;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding-bottom: 40px;
+  }
+  header {
+    padding: 20px;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    background: rgba(20,22,26,0.95);
+    backdrop-filter: blur(6px);
+    z-index: 10;
+  }
+  h1 { font-size: 18px; margin: 0 0 14px 0; display:flex; align-items:center; gap:8px; }
+  .tabs { display: flex; gap: 4px; background: var(--surface); border-radius: 10px; padding: 4px; }
+  .tab { flex:1; text-align:center; padding: 8px; border-radius: 8px; font-size:14px; font-weight:600; cursor:pointer; color: var(--muted); }
+  .tab.active { background: var(--accent); color: var(--bg); }
+  main { padding: 20px; max-width: 480px; margin: 0 auto; }
+  .day-nav { display:flex; align-items:center; justify-content:space-between; margin-bottom: 20px; }
+  .day-nav button { background:none; border:none; color: var(--muted); font-size: 22px; cursor:pointer; padding:8px; }
+  .day-title { text-align:center; }
+  .day-tag { font-size:11px; letter-spacing:1px; text-transform:uppercase; color: var(--muted); }
+  .day-label { font-size:20px; font-weight:700; }
+  .card { background: var(--surface); border:1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+  .card-top { display:flex; justify-content:space-between; align-items:flex-start; gap: 10px; }
+  .ex-name { font-weight:600; font-size:14px; }
+  .ex-target { font-size:12px; color: var(--muted); margin-top:2px; }
+  .check { width:32px; height:32px; border-radius:50%; border:1px solid #3A3F46; background:none; flex-shrink:0; cursor:pointer; color:var(--text); font-size:16px; }
+  .check.done { background: var(--done); border-color: var(--done); }
+  .inputs { display:flex; gap:8px; margin-top:10px; }
+  input, select { background: var(--bg); border:1px solid #3A3F46; border-radius:8px; color: var(--text); padding: 8px; font-size:14px; text-align:center; }
+  input[type=number] { width: 80px; }
+  .empty { text-align:center; color: var(--muted); border: 1px dashed var(--border); border-radius:12px; padding: 40px 16px; font-size:14px; }
+  .pb-row { display:flex; gap:10px; margin-bottom:14px; }
+  .pb-card { flex:1; display:flex; align-items:center; gap:8px; background: var(--surface); border:1px solid var(--border); border-radius:12px; padding:12px; }
+  .pb-label { font-size:11px; color: var(--muted); }
+  .pb-value { font-size:16px; font-weight:700; }
+  select.full { width:100%; margin-bottom: 16px; }
+  .graph-card { background: var(--surface); border:1px solid var(--border); border-radius:12px; padding:14px; margin-bottom:14px; }
+  .legend { display:flex; gap:14px; font-size:11px; color:var(--muted); margin-top:8px; flex-wrap:wrap; }
+  .legend span { display:flex; align-items:center; gap:4px; }
+  .dot { width:8px; height:8px; border-radius:50%; display:inline-block; }
+  .hist-row { display:flex; justify-content:space-between; align-items:center; font-size:14px; padding:10px 12px; background: var(--surface); border:1px solid var(--border); border-radius:8px; margin-bottom:6px; }
+  .hist-date { color: var(--muted); }
+  .hist-badges { display:flex; gap:4px; align-items:center; }
+  .badge { font-size:11px; padding:2px 6px; border-radius:6px; font-weight:600; }
+  .badge.tercapai { background: rgba(76,154,106,0.2); color: var(--tercapai); }
+  .badge.pr { background: rgba(232,185,35,0.2); color: var(--pr); }
+  .saved-note { text-align:center; font-size:12px; color:#565B63; margin-top:16px; }
+  label.sect { font-size:11px; text-transform:uppercase; letter-spacing:1px; color:var(--muted); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🏋️ Log Latihan (Offline)</h1>
+  <div class="tabs">
+    <div class="tab active" data-tab="latihan" onclick="setTab('latihan')">Hari Ini</div>
+    <div class="tab" data-tab="progress" onclick="setTab('progress')">Progress</div>
+  </div>
+</header>
+
+<main>
+  <div id="view-latihan"></div>
+  <div id="view-progress" style="display:none;"></div>
+</main>
+
+<script>
+const DAYS = [
+  { id: "senin", label: "Senin", tag: "Upper Push", type: "workout", exercises: [
+    { id: "shoulder-press", name: "Dumbbell shoulder press", target: "4×10-12", type: "weighted", repsTarget: 10 },
+    { id: "chest-press", name: "Dumbbell chest press", target: "4×10-12", type: "weighted", repsTarget: 10 },
+    { id: "push-up", name: "Push-up (grip)", target: "3×12-15", type: "bodyweight", repsTarget: 12 },
+    { id: "tricep-dips", name: "Tricep dips", target: "3×12-15", type: "bodyweight", repsTarget: 12 },
+  ]},
+  { id: "selasa", label: "Selasa", tag: "Pull & Back", type: "workout", exercises: [
+    { id: "pull-up", name: "Pull up", target: "4×5-8", type: "bodyweight", repsTarget: 5 },
+    { id: "dumbbell-row", name: "Dumbbell row", target: "4×10-12", type: "weighted", repsTarget: 10 },
+    { id: "kb-swing", name: "Kettlebell swing", target: "3×15-20", type: "weighted", repsTarget: 15 },
+    { id: "bicep-curl", name: "Bicep curl", target: "3×12", type: "weighted", repsTarget: 12 },
+  ]},
+  { id: "rabu", label: "Rabu", tag: "Kettlebell HIIT", type: "workout", exercises: [
+    { id: "hiit-circuit", name: "Sirkuit swing–squat–high pull–climber", target: "4-5 putaran, 40/20 detik", type: "cardio", roundsTarget: 4 },
+  ]},
+  { id: "kamis", label: "Kamis", tag: "Recovery Aktif", type: "rest" },
+  { id: "jumat", label: "Jumat", tag: "Lower Body", type: "workout", exercises: [
+    { id: "goblet-squat", name: "Goblet squat", target: "4×10-12", type: "weighted", repsTarget: 10 },
+    { id: "lunges", name: "Dumbbell lunges (per kaki)", target: "3×10", type: "weighted", repsTarget: 10 },
+    { id: "rdl", name: "Romanian deadlift", target: "4×10-12", type: "weighted", repsTarget: 10 },
+    { id: "calf-raise", name: "Calf raise", target: "3×15-20", type: "weighted", repsTarget: 15 },
+  ]},
+  { id: "sabtu", label: "Sabtu", tag: "Full Body + Core", type: "workout", exercises: [
+    { id: "kb-thruster", name: "Kettlebell thruster", target: "3×10-12", type: "weighted", repsTarget: 10 },
+    { id: "pull-up-2", name: "Pull up", target: "3×max", type: "bodyweight", repsTarget: null },
+    { id: "push-up-2", name: "Push-up", target: "3×max", type: "bodyweight", repsTarget: null },
+    { id: "plank", name: "Plank", target: "3×30-45 detik", type: "duration", secondsTarget: 30 },
+    { id: "russian-twist", name: "Russian twist", target: "3×20", type: "bodyweight", repsTarget: 20 },
+  ]},
+  { id: "minggu", label: "Minggu", tag: "Istirahat Penuh", type: "rest" },
+];
+const EXERCISE_INDEX = DAYS.flatMap(d => d.exercises || []);
+const METRIC_LABEL = { weighted: "kg", duration: "detik", cardio: "putaran", bodyweight: "reps" };
+
+let logs = JSON.parse(localStorage.getItem("workout-logs-offline") || "{}");
+let jsDay = new Date().getDay();
+let dayIndex = jsDay === 0 ? 6 : jsDay - 1;
+let selectedExercise = EXERCISE_INDEX[0].id;
+
+function todayISO() { return new Date().toISOString().slice(0,10); }
+function save() { localStorage.setItem("workout-logs-offline", JSON.stringify(logs)); }
+
+function setTab(tab) {
+  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.tab === tab));
+  document.getElementById("view-latihan").style.display = tab === "latihan" ? "block" : "none";
+  document.getElementById("view-progress").style.display = tab === "progress" ? "block" : "none";
+  if (tab === "progress") renderProgress();
+}
+
+function updateEntry(exId, field, value) {
+  const dateKey = todayISO();
+  logs[dateKey] = logs[dateKey] || {};
+  logs[dateKey][exId] = logs[dateKey][exId] || {};
+  logs[dateKey][exId][field] = value;
+  save();
+}
+
+function toggleDone(exId) {
+  const dateKey = todayISO();
+  logs[dateKey] = logs[dateKey] || {};
+  logs[dateKey][exId] = logs[dateKey][exId] || {};
+  logs[dateKey][exId].done = !logs[dateKey][exId].done;
+  save();
+  renderLatihan();
+}
+
+function changeDay(delta) {
+  dayIndex = (dayIndex + delta + 7) % 7;
+  renderLatihan();
+}
+
+function renderLatihan() {
+  const day = DAYS[dayIndex];
+  const dateKey = todayISO();
+  const todayLog = logs[dateKey] || {};
+  let html = `
+    <div class="day-nav">
+      <button onclick="changeDay(-1)">‹</button>
+      <div class="day-title">
+        <div class="day-tag">${day.tag}</div>
+        <div class="day-label">${day.label}</div>
+      </div>
+      <button onclick="changeDay(1)">›</button>
+    </div>`;
+
+  if (day.type === "rest") {
+    html += `<div class="empty">Hari istirahat. Otot butuh waktu buat pulih — nggak apa-apa nggak angkat beban hari ini.</div>`;
+  } else {
+    day.exercises.forEach(ex => {
+      const entry = todayLog[ex.id] || {};
+      html += `<div class="card">
+        <div class="card-top">
+          <div>
+            <div class="ex-name">${ex.name}</div>
+            <div class="ex-target">Target: ${ex.target}</div>
+          </div>
+          <button class="check ${entry.done ? 'done' : ''}" onclick="toggleDone('${ex.id}')">${entry.done ? '✓' : ''}</button>
+        </div>
+        <div class="inputs">`;
+      if (ex.type === "weighted") {
+        html += `<input type="number" placeholder="kg" value="${entry.weight ?? ''}" oninput="updateEntry('${ex.id}','weight',this.value)">
+                  <input type="number" placeholder="reps" value="${entry.reps ?? ''}" oninput="updateEntry('${ex.id}','reps',this.value)">`;
+      } else if (ex.type === "bodyweight") {
+        html += `<input type="number" placeholder="reps tercapai" value="${entry.reps ?? ''}" oninput="updateEntry('${ex.id}','reps',this.value)">`;
+      } else if (ex.type === "duration") {
+        html += `<input type="number" placeholder="detik" value="${entry.seconds ?? ''}" oninput="updateEntry('${ex.id}','seconds',this.value)">`;
+      } else if (ex.type === "cardio") {
+        html += `<input type="number" placeholder="putaran selesai" value="${entry.rounds ?? ''}" oninput="updateEntry('${ex.id}','rounds',this.value)">`;
+      }
+      html += `</div></div>`;
+    });
+  }
+  html += `<div class="saved-note">Tersimpan otomatis di browser ini</div>`;
+  document.getElementById("view-latihan").innerHTML = html;
+}
+
+function primaryMetric(entry, type) {
+  if (!entry) return null;
+  if (type === "weighted") return entry.weight;
+  if (type === "duration") return entry.seconds;
+  if (type === "cardio") return entry.rounds;
+  return entry.reps;
+}
+
+function targetMetric(entry, ex) {
+  // metric compared against the target threshold (reps for weighted/bodyweight, seconds, rounds)
+  if (ex.type === "weighted") return entry.reps;
+  if (ex.type === "duration") return entry.seconds;
+  if (ex.type === "cardio") return entry.rounds;
+  return entry.reps;
+}
+
+function thresholdFor(ex) {
+  if (ex.type === "duration") return ex.secondsTarget;
+  if (ex.type === "cardio") return ex.roundsTarget;
+  return ex.repsTarget;
+}
+
+function getHistoryWithStatus(exId) {
+  const ex = EXERCISE_INDEX.find(e => e.id === exId);
+  const threshold = thresholdFor(ex);
+  const raw = Object.entries(logs)
+    .filter(([, d]) => d[exId] && primaryMetric(d[exId], ex.type) !== undefined && primaryMetric(d[exId], ex.type) !== "")
+    .map(([date, d]) => ({
+      date: date.slice(5),
+      value: Number(primaryMetric(d[exId], ex.type)) || 0,
+      tMetric: Number(targetMetric(d[exId], ex)) || 0,
+    }))
+    .sort((a,b) => a.date.localeCompare(b.date));
+
+  let runningMax = null;
+  return raw.map((h) => {
+    const tercapai = threshold != null ? h.tMetric >= threshold : false;
+    const pecahRekor = runningMax != null && h.value > runningMax;
+    if (runningMax == null || h.value > runningMax) runningMax = h.value;
+    return { ...h, tercapai, pecahRekor };
+  });
+}
+
+function renderProgress() {
+  let html = `<label class="sect">Pilih gerakan</label>
+    <select class="full" onchange="selectedExercise=this.value; renderProgress();">
+      ${EXERCISE_INDEX.map(ex => `<option value="${ex.id}" ${ex.id===selectedExercise?'selected':''}>${ex.name}</option>`).join('')}
+    </select>`;
+
+  const ex = EXERCISE_INDEX.find(e => e.id === selectedExercise);
+  const history = getHistoryWithStatus(selectedExercise);
+  const unit = METRIC_LABEL[ex.type];
+
+  if (history.length === 0) {
+    html += `<div class="empty">Belum ada data. Catat latihan lu di tab "Hari Ini" biar progress-nya kelihatan di sini.</div>`;
+  } else {
+    const best = Math.max(...history.map(h => h.value));
+    const totalPR = history.filter(h => h.pecahRekor).length;
+    html += `<div class="pb-row">
+      <div class="pb-card">🏆<div><div class="pb-label">Rekor pribadi</div><div class="pb-value">${best} ${unit}</div></div></div>
+      <div class="pb-card">⭐<div><div class="pb-label">Total pecah rekor</div><div class="pb-value">${totalPR}x</div></div></div>
+    </div>`;
+
+    // SVG line graph
+    const w = 300, h = 140, pad = 10;
+    const maxVal = Math.max(...history.map(x => x.value), 1);
+    const minVal = Math.min(...history.map(x => x.value), 0);
+    const range = (maxVal - minVal) || 1;
+    const stepX = history.length > 1 ? (w - pad*2) / (history.length - 1) : 0;
+    const points = history.map((hpt, i) => {
+      const x = pad + i * stepX;
+      const y = h - pad - ((hpt.value - minVal) / range) * (h - pad*2);
+      return { x, y, ...hpt };
+    });
+    const polyline = points.map(p => `${p.x},${p.y}`).join(' ');
+
+    let svg = `<svg viewBox="0 0 ${w} ${h}" style="width:100%; height:160px;">
+      <polyline points="${polyline}" fill="none" stroke="#3A3F46" stroke-width="2"/>`;
+    points.forEach(p => {
+      const color = p.pecahRekor ? 'var(--pr)' : (p.tercapai ? 'var(--tercapai)' : 'var(--normal)');
+      const r = p.pecahRekor ? 5 : 4;
+      svg += `<circle cx="${p.x}" cy="${p.y}" r="${r}" fill="${color}" stroke="${p.pecahRekor ? '#fff2' : 'none'}"/>`;
+    });
+    svg += `</svg>`;
+
+    html += `<div class="graph-card">
+      ${svg}
+      <div class="legend">
+        <span><span class="dot" style="background:var(--tercapai)"></span> Tercapai target</span>
+        <span><span class="dot" style="background:var(--pr)"></span> Pecah rekor</span>
+        <span><span class="dot" style="background:var(--normal)"></span> Belum tercapai</span>
+      </div>
+    </div>`;
+
+    html += history.slice().reverse().map(h => {
+      let badges = '';
+      if (h.pecahRekor) badges += `<span class="badge pr">⭐ PR</span>`;
+      else if (h.tercapai) badges += `<span class="badge tercapai">✓ Tercapai</span>`;
+      return `<div class="hist-row">
+        <span class="hist-date">${h.date}</span>
+        <div class="hist-badges">${badges}<span>${h.value} ${unit}</span></div>
+      </div>`;
+    }).join('');
+  }
+  document.getElementById("view-progress").innerHTML = html;
+}
+
+renderLatihan();
+</script>
+</body>
+</html>
